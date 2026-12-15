@@ -50,7 +50,7 @@ function normalizeSummary(payload, fetchedAt = new Date().toISOString()) {
   for (const competitor of competitors) {
     const alias = record(competitor)?.team?.abbreviation;
     if (alias !== 'PIT' && alias !== 'JAX' || teams[alias]) throw new Error('Unexpected teams');
-    teams[alias] = {score: number(competitor.score, 200)};
+    teams[alias] = {score: number(competitor.score, 200), quarters: array(competitor.linescores).slice(0, 5).map(line => number(record(line)?.displayValue, 100))};
   }
   if (!teams.PIT || !teams.JAX) throw new Error('Unexpected teams');
   const status = record(competition.status);
@@ -104,9 +104,12 @@ function normalizeSummary(payload, fetchedAt = new Date().toISOString()) {
       const period = number(record(play.period)?.number, 10);
       const clock = record(play.clock)?.displayValue;
       const sequence = number(play.sequenceNumber, 1_000_000);
+      const type = record(play.type)?.text;
+      const kind = type === 'Rush' || type === 'Rushing Touchdown' ? 'rush' :
+        type === 'Pass Reception' || type === 'Passing Touchdown' ? 'pass' : type === 'Sack' ? 'sack' : 'other';
       seenPlays.add(id);
       plays.push({id, driveTeam, period, clock: typeof clock === 'string' && /^\d{1,2}:\d{2}$/.test(clock) ? clock : null,
-        description,
+        description, kind, yards: number(play.statYardage, 150), rushingTouchdown: type === 'Rushing Touchdown',
         scoring: play.scoringPlay === true, turnover: play.isTurnover === true, sequence});
     }
   }

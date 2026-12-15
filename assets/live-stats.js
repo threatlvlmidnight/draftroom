@@ -109,7 +109,8 @@ function normalizeSummary(payload, fetchedAt = new Date().toISOString()) {
         type === 'Pass Reception' || type === 'Passing Touchdown' ? 'pass' : type === 'Sack' ? 'sack' : 'other';
       seenPlays.add(id);
       plays.push({id, driveTeam, period, clock: typeof clock === 'string' && /^\d{1,2}:\d{2}$/.test(clock) ? clock : null,
-        description, kind, yards: number(play.statYardage, 150), rushingTouchdown: type === 'Rushing Touchdown',
+        description, kind, yards: number(play.statYardage, 150), endPeriod: type === 'End Period' || type === 'End of Half',
+        rushingTouchdown: type === 'Rushing Touchdown',
         scoring: play.scoringPlay === true, turnover: play.isTurnover === true, sequence});
     }
   }

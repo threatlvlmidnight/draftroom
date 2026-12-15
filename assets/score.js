@@ -11,18 +11,19 @@
   const lastPlayDescription = document.getElementById('last-play-description');
   const set = (element, value) => { if (element.textContent !== value) element.textContent = value; };
   const time = value => new Date(value).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
-  function gameLabel(game) {
+  function gameLabel(game, plays = []) {
     switch (game.status) {
       case 'STATUS_IN_PROGRESS': {
         const period = game.period > 4 ? 'OT' : game.period ? `Q${game.period}` : 'Live';
         return `Live · ${period}${game.clock ? ` ${game.clock}` : ''}`;
       }
       case 'STATUS_HALFTIME': return 'Halftime';
+      case 'STATUS_END_PERIOD': return game.period ? `End Q${game.period}` : 'End of quarter';
       case 'STATUS_FINAL': return 'Final';
       case 'STATUS_SCHEDULED': return 'Scheduled';
       case 'STATUS_POSTPONED': return 'Postponed';
       case 'STATUS_CANCELED': return 'Canceled';
-      default: return 'Game update';
+      default: return plays[0]?.endPeriod && plays[0].period ? `End Q${plays[0].period}` : 'Game update';
     }
   }
   function render(state) {
@@ -37,10 +38,12 @@
       return;
     }
     const game = snapshot.game;
-    const hasScore = ['STATUS_IN_PROGRESS', 'STATUS_HALFTIME', 'STATUS_FINAL'].includes(game.status);
+    const hasScore = Number.isInteger(game.period) && game.period > 0 ||
+      ['STATUS_IN_PROGRESS', 'STATUS_HALFTIME', 'STATUS_FINAL'].includes(game.status) ||
+      snapshot.plays[0]?.endPeriod;
     const value = team => hasScore && Number.isInteger(game.teams[team].score) ? String(game.teams[team].score) : '–';
     set(pit, value('PIT')); set(jax, value('JAX'));
-    set(status, state.phase === 'stale' ? `Last known · ${gameLabel(game)}` : gameLabel(game));
+    set(status, state.phase === 'stale' ? `Last known · ${gameLabel(game, snapshot.plays)}` : gameLabel(game, snapshot.plays));
     set(detail, `ESPN game data · ${state.phase === 'stale' ? 'Last updated' : 'Updated'} ${time(snapshot.fetchedAt)}`);
     const play = snapshot.plays[0];
     if (play) {

@@ -58,3 +58,12 @@ test('end-of-period and final states reveal the newly completed quarter', () => 
   data.header.competitions[0].competitors[1].linescores.push({displayValue: '0'});
   assert.deepEqual(buildQuarterRecaps(normalizeSummary(data)).map(recap => recap.quarter), [1, 2, 3, 4]);
 });
+
+test('a structured end-period play completes the quarter during an unfamiliar feed status', () => {
+  const data = game();
+  data.header.competitions[0].status = {period: 0, type: {name: 'STATUS_BREAK'}};
+  data.drives.previous[1].plays.push({id: '401873123600', sequenceNumber: '600', period: {number: 3}, text: 'END QUARTER 3', type: {text: 'End Period'}});
+  const snapshot = normalizeSummary(data);
+  assert.equal(snapshot.plays[0].endPeriod, true);
+  assert.deepEqual(buildQuarterRecaps(snapshot).map(recap => recap.quarter), [1, 2, 3]);
+});

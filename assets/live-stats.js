@@ -88,6 +88,29 @@ function normalizeSummary(payload, fetchedAt = new Date().toISOString()) {
       }
     }
   }
+  const plays = [];
+  const seenPlays = new Set();
+  const drives = record(record(payload)?.drives);
+  const allDrives = [...(drives?.current ? [drives.current] : []), ...array(drives?.previous).slice(0, 60)];
+  for (const drive of allDrives) {
+    const driveTeam = record(drive)?.team?.abbreviation;
+    if (driveTeam !== 'PIT' && driveTeam !== 'JAX') continue;
+    for (const raw of array(drive.plays).slice(0, 80)) {
+      const play = record(raw);
+      const id = String(play?.id ?? '');
+      if (!new RegExp(`^${EVENT_ID}\\d{1,8}$`).test(id) || seenPlays.has(id)) continue;
+      const description = typeof play.text === 'string' ? play.text.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500) : '';
+      if (!description) continue;
+      const period = number(record(play.period)?.number, 10);
+      const clock = record(play.clock)?.displayValue;
+      const sequence = number(play.sequenceNumber, 1_000_000);
+      seenPlays.add(id);
+      plays.push({id, driveTeam, period, clock: typeof clock === 'string' && /^\d{1,2}:\d{2}$/.test(clock) ? clock : null,
+        description,
+        scoring: play.scoringPlay === true, turnover: play.isTurnover === true, sequence});
+    }
+  }
+  plays.sort((a, b) => (b.sequence ?? 0) - (a.sequence ?? 0));
   return freezeSnapshot({
     source: 'espn-unofficial', eventId: EVENT_ID, fetchedAt,
     game: {
@@ -96,7 +119,8 @@ function normalizeSummary(payload, fetchedAt = new Date().toISOString()) {
       clock: typeof status.displayClock === 'string' && /^\d{1,2}:\d{2}$/.test(status.displayClock) ? status.displayClock : null,
       teams
     },
-    featured
+    featured,
+    plays: plays.slice(0, 240)
   });
 }
 

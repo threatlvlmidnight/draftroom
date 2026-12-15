@@ -30,3 +30,5 @@
 .marker.field-qb{left:50%;top:62%}
 .marker.field-right{left:82%;top:45%}
 .marker.field-edge{left:50%;top:12%}
+
+.scoreboard{background:#202b24;border:1px solid #3c5141;border-radius:12px;margin-top:14px;padding:10px 12px}.scoreboard-main{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.score-team{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;white-space:nowrap}.score-team img{width:30px;height:30px;object-fit:contain}.score-team strong{font-size:25px;line-height:1;font-variant-numeric:tabular-nums}.score-team-away{justify-content:flex-end}.score-status{color:#c7e88e;font-size:12px;font-weight:700;line-height:1.2;text-align:center;max-width:110px}.scoreboard small{margin-top:5px;text-align:center;color:#aab9ae}.scoreboard[data-phase=stale] .score-status,.scoreboard[data-phase=unavailable] .score-status{color:#f1d994}@media(max-width:380px){.scoreboard{padding:9px 8px}.scoreboard-main{gap:3px}.score-team{gap:4px;font-size:12px}.score-team img{width:24px;height:24px}.score-team strong{font-size:21px}.score-status{font-size:11px}}

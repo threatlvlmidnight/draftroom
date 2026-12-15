@@ -1,0 +1,48 @@
+// Small read-only presentation of the validated game snapshot.
+(() => {
+  const api = window.DraftroomLive;
+  const score = document.getElementById('live-score');
+  if (!score) return;
+  const pit = document.getElementById('pit-score');
+  const jax = document.getElementById('jax-score');
+  const status = document.getElementById('score-status');
+  const detail = document.getElementById('score-detail');
+  const set = (element, value) => { if (element.textContent !== value) element.textContent = value; };
+  const time = value => new Date(value).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
+  function gameLabel(game) {
+    switch (game.status) {
+      case 'STATUS_IN_PROGRESS': {
+        const period = game.period > 4 ? 'OT' : game.period ? `Q${game.period}` : 'Live';
+        return `Live · ${period}${game.clock ? ` ${game.clock}` : ''}`;
+      }
+      case 'STATUS_HALFTIME': return 'Halftime';
+      case 'STATUS_FINAL': return 'Final';
+      case 'STATUS_SCHEDULED': return 'Scheduled';
+      case 'STATUS_POSTPONED': return 'Postponed';
+      case 'STATUS_CANCELED': return 'Canceled';
+      default: return 'Game update';
+    }
+  }
+  function render(state) {
+    const snapshot = state.snapshot;
+    score.dataset.phase = state.phase;
+    if (!snapshot) {
+      set(pit, '–'); set(jax, '–');
+      set(status, state.phase === 'unavailable' ? 'Score unavailable' : 'Checking score…');
+      set(detail, state.phase === 'unavailable' ? 'ESPN game data · Retrying automatically' : 'ESPN game data');
+      return;
+    }
+    const game = snapshot.game;
+    const hasScore = ['STATUS_IN_PROGRESS', 'STATUS_HALFTIME', 'STATUS_FINAL'].includes(game.status);
+    const value = team => hasScore && Number.isInteger(game.teams[team].score) ? String(game.teams[team].score) : '–';
+    set(pit, value('PIT')); set(jax, value('JAX'));
+    set(status, state.phase === 'stale' ? `Last known · ${gameLabel(game)}` : gameLabel(game));
+    set(detail, `ESPN game data · ${state.phase === 'stale' ? 'Last updated' : 'Updated'} ${time(snapshot.fetchedAt)}`);
+  }
+  if (!api) {
+    render({phase: 'unavailable', snapshot: null});
+    return;
+  }
+  render(api.getState());
+  api.subscribe(render);
+})();

@@ -2,9 +2,11 @@
 function buildQuarterRecaps(snapshot) {
   if (!snapshot?.game || !Array.isArray(snapshot.plays)) return [];
   const game = snapshot.game;
-  const finished = game.status === 'STATUS_FINAL' ? game.period :
+  const finishedByStatus = game.status === 'STATUS_FINAL' ? game.period :
     game.status === 'STATUS_HALFTIME' ? Math.max(2, game.period ?? 0) :
     game.status === 'STATUS_END_PERIOD' ? game.period : (game.period ?? 0) - 1;
+  const finishedByPlay = Math.max(0, ...snapshot.plays.filter(play => play.endPeriod && Number.isInteger(play.period)).map(play => play.period));
+  const finished = Math.max(finishedByStatus ?? 0, finishedByPlay);
   const recaps = [];
   const count = (value, singular, plural) => `${value} ${value === 1 ? singular : plural}`;
   for (let quarter = 1; quarter <= Math.min(finished, 5); quarter++) {

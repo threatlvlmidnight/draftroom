@@ -14,3 +14,7 @@ GitHub Pages publishes the root of main over HTTPS. The page uses local images, 
 ## Live stats harness
 
 `assets/live-stats.js` reads the public ESPN summary for the December 14 Steelers–Jaguars game (event `401873123`) while the page is visible. It uses fixed GET URLs, omits credentials, times out, limits response size, validates the game/teams, and normalizes only selected box-score fields for the ten featured players. It never writes to ESPN or stores data locally. The browser exposes a read-only `window.DraftroomLive.getState()` snapshot and `subscribe(callback)` for a later presentation layer. No live stats are shown in the UI yet. The feed is unofficial and may change; a future production source should have explicit data rights and keep any API key off GitHub Pages.
+
+## Later presentation work
+
+When a player outside the featured five on either team makes a play, show that player with a League character too. This needs an expanded player mapping and a visible play-by-play layer; keep any champion analogy clearly separate from the live NFL event fact.

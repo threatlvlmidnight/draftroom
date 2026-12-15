@@ -7,6 +7,8 @@
   const jax = document.getElementById('jax-score');
   const status = document.getElementById('score-status');
   const detail = document.getElementById('score-detail');
+  const lastPlayLabel = document.getElementById('last-play-label');
+  const lastPlayDescription = document.getElementById('last-play-description');
   const set = (element, value) => { if (element.textContent !== value) element.textContent = value; };
   const time = value => new Date(value).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
   function gameLabel(game) {
@@ -30,6 +32,8 @@
       set(pit, '–'); set(jax, '–');
       set(status, state.phase === 'unavailable' ? 'Score unavailable' : 'Checking score…');
       set(detail, state.phase === 'unavailable' ? 'ESPN game data · Retrying automatically' : 'ESPN game data');
+      set(lastPlayLabel, 'Last play');
+      set(lastPlayDescription, state.phase === 'unavailable' ? 'Last play unavailable · Retrying automatically' : 'Checking for last play…');
       return;
     }
     const game = snapshot.game;
@@ -38,6 +42,15 @@
     set(pit, value('PIT')); set(jax, value('JAX'));
     set(status, state.phase === 'stale' ? `Last known · ${gameLabel(game)}` : gameLabel(game));
     set(detail, `ESPN game data · ${state.phase === 'stale' ? 'Last updated' : 'Updated'} ${time(snapshot.fetchedAt)}`);
+    const play = snapshot.plays[0];
+    if (play) {
+      const period = play.period > 4 ? 'OT' : play.period ? `Q${play.period}` : 'Game';
+      set(lastPlayLabel, `${state.phase === 'stale' ? 'Last known play' : 'Last play'} · ${period}${play.clock ? ` ${play.clock}` : ''} · ${play.driveTeam} drive`);
+      set(lastPlayDescription, play.description);
+    } else {
+      set(lastPlayLabel, 'Last play');
+      set(lastPlayDescription, 'No plays yet.');
+    }
   }
   if (!api) {
     render({phase: 'unavailable', snapshot: null});

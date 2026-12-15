@@ -75,3 +75,31 @@ test('rejects an oversized feed response', async () => {
   const fetcher = async () => new Response(' '.repeat(2_000_001), {headers: {'content-type': 'application/json'}});
   await assert.rejects(() => fetchCurrentGame(fetcher), /too large/);
 });
+
+test('normalizes recent plays in order and deduplicates the current drive', () => {
+  const data = fixture();
+  const early = {id: '401873123100', sequenceNumber: '100', period: {number: 1}, clock: {displayValue: '9:10'}, text: '  First\nplay  ', scoringPlay: true};
+  const late = {id: '401873123200', sequenceNumber: '200', period: {number: 1}, clock: {displayValue: '8:55'}, text: 'Next play', isTurnover: true};
+  data.drives = {previous: [{team: {abbreviation: 'PIT'}, plays: [early, late]}], current: {team: {abbreviation: 'PIT'}, plays: [{...early, text: 'Updated first play'}, late]}};
+  const result = normalizeSummary(data);
+  assert.equal(result.plays.length, 2);
+  assert.deepEqual(result.plays.map(play => play.id), ['401873123200', '401873123100']);
+  assert.equal(result.plays[0].driveTeam, 'PIT');
+  assert.equal(result.plays[0].turnover, true);
+  assert.equal(result.plays[1].description, 'Updated first play');
+  assert.equal(result.plays[1].scoring, true);
+  assert.ok(Object.isFrozen(result.plays[0]));
+});
+
+test('ignores foreign and malformed play records and bounds descriptions', () => {
+  const data = fixture();
+  data.drives = {previous: [{team: {abbreviation: 'JAX'}, plays: [
+    {id: '999100', text: 'Wrong game'},
+    {id: '401873123101', text: '   '},
+    {id: '401873123102', sequenceNumber: '102', text: '<img onerror=alert(1)>' + 'x'.repeat(600)}
+  ]}]};
+  const result = normalizeSummary(data);
+  assert.equal(result.plays.length, 1);
+  assert.equal(result.plays[0].description.length, 500);
+  assert.equal(result.plays[0].driveTeam, 'JAX');
+});
